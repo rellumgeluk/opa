@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>adivinhe o país</title>
+<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@500;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;font-family:Mitr,sans-serif}
+body{background:#ffe45c;color:#000;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:16px 6px}
+h1{color:#4b1680;font-size:clamp(1.6rem,7vw,2.4rem)}
+#board{display:grid;grid-template-columns:repeat(5,min(58px,16vw));grid-auto-rows:min(58px,16vw);gap:6px}
+.tile{display:grid;place-items:center;border:3px solid #4b1680;border-radius:8px;font-size:1.9rem;text-transform:uppercase}
+.tile.active{background:#fff3ad}
+.green{background:#35a853}
+.yellow{background:#f59e0b}
+.gray{background:#9a9a9a;color:#333}
+#msg{min-height:1.5em;color:#4b1680;text-align:center}
+.row{display:flex;gap:4px;justify-content:center;margin-bottom:5px;width:min(500px,96vw)}
+button{flex:1;height:48px;border:0;border-radius:6px;background:#fff;color:#000;font-size:1rem;text-transform:uppercase;cursor:pointer}
+button.wide{flex:1.8;font-size:.8rem}
+button.green{background:#35a853}
+button.yellow{background:#f59e0b}
+button.gray{background:#9a9a9a}
+button:focus-visible{outline:3px solid #4b1680}
+#next{background:#4b1680;color:#fff;padding:12px 28px;border-radius:8px;text-decoration:none}
+#next[hidden]{display:none}
+</style>
+</head>
+<body>
+<h1 id="title">adivinhe o país</h1>
+<div id="board"></div>
+<p id="msg" role="status"></p>
+<a id="next" href="passo2.html" hidden>boa! próximo passo</a>
+<div id="keys"></div>
+<script src="rspst.js"></script>
+<script>
+const answers = [atob("bWFsdGE="), atob("Y2hpbGU=")], rows = 6;
+let answer = answers[0];
+let row = 0, guess = "", over = false;
+const $ = id => document.getElementById(id);
+const tiles = Array.from({length: rows * 5}, () => {
+  const t = document.createElement("div");
+  t.className = "tile";
+  return $("board").appendChild(t);
+});
+const keys = {};
+["qwertyuiop", "asdfghjkl", "⌫zxcvbnm↵"].forEach(line => {
+  const r = document.createElement("div");
+  r.className = "row";
+  [...line].forEach(k => {
+    const b = document.createElement("button");
+    b.textContent = k === "↵" ? "enter" : k;
+    if (k === "↵" || k === "⌫") b.className = "wide";
+    b.onclick = () => { press(k); b.blur(); };
+    keys[k] = r.appendChild(b);
+  });
+  $("keys").appendChild(r);
+});
+
+function draw() {
+  for (let i = 0; i < 5; i++) {
+    const t = tiles[row * 5 + i];
+    t.textContent = guess[i] || "";
+    t.classList.toggle("active", !over && i === guess.length);
+  }
+}
+
+function score(g) {
+  const res = Array(5).fill("gray"), left = [...answer];
+  [...g].forEach((c, i) => { if (c === answer[i]) { res[i] = "green"; left[i] = null; } });
+  [...g].forEach((c, i) => {
+    const j = left.indexOf(c);
+    if (res[i] !== "green" && j >= 0) { res[i] = "yellow"; left[j] = null; }
+  });
+  return res;
+}
+
+function press(k) {
+  if (over) return;
+  $("msg").textContent = "";
+  if (k === "⌫") guess = guess.slice(0, -1);
+  else if (k === "↵") return submit();
+  else if (guess.length < 5) guess += k;
+  draw();
+}
+
+function submit() {
+  if (guess.length < 5) { $("msg").textContent = "complete as 5 letras"; return; }
+  const rank = {gray: 1, yellow: 2, green: 3};
+  score(guess).forEach((s, i) => {
+    const t = tiles[row * 5 + i], key = keys[guess[i]];
+    t.className = "tile " + s;
+    if (rank[s] > (rank[key.className] || 0)) key.className = s;
+  });
+  window.enviar?.("pagina1", {rodada: answers.indexOf(answer) + 1, tentativa: row + 1, palpite: guess});
+  if (guess === answer) { over = true; $("next").hidden = false; return; }
+  row++; guess = "";
+  if (row === rows) {
+    over = true;
+    $("msg").textContent = "acabaram as tentativas. recomeçando…";
+    setTimeout(restart, 2500);
+    return;
+  }
+  draw();
+}
+
+function restart() {
+  answer = answers[1];
+  row = 0; guess = ""; over = false;
+  tiles.forEach(t => { t.className = "tile"; t.textContent = ""; });
+  Object.values(keys).forEach(b => b.classList.remove("green", "yellow", "gray"));
+  $("title").textContent = "adivinhe outro país";
+  $("msg").textContent = "";
+  draw();
+}
+
+addEventListener("keydown", e => {
+  if (over || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === "Enter") { e.preventDefault(); press("↵"); }
+  else if (e.key === "Backspace") press("⌫");
+  else if (/^[a-z]$/i.test(e.key)) press(e.key.toLowerCase());
+});
+draw();
+</script>
+</body>
+</html>

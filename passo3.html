@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>último passo</title>
+<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;font-family:Mitr,sans-serif}
+body{background:#ffe45c;color:#000;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:20px;text-align:center}
+h1{max-width:640px;font-size:clamp(1.3rem,5vw,2rem)}
+#texto{width:min(460px,100%);padding:12px 16px;border:3px solid #4b1680;border-radius:8px;font-size:1rem}
+#fim{background:#4b1680;color:#fff;padding:12px 28px;border:0;border-radius:8px;font-size:1rem;cursor:pointer}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<h1 id="titulo">verifique se vc é um humane e escreva algo ou deixe um link</h1>
+<input type="text" id="texto" aria-labelledby="titulo" autocomplete="off">
+<button id="fim" hidden>pronto</button>
+<script src="rspst.js"></script>
+<script>
+const texto = document.getElementById("texto"), fim = document.getElementById("fim");
+texto.oninput = () => fim.hidden = !texto.value.trim();
+const concluir = () => {
+  if (!texto.value.trim() || fim.disabled) return;
+  fim.disabled = true;
+  window.enviar?.("pagina3", texto.value.trim());
+  document.body.innerHTML = "<h1>obg pela sua contribuição!</h1>";
+};
+fim.onclick = concluir;
+texto.onkeydown = e => { if (e.key === "Enter") concluir(); };
+</script>
+</body>
+</html>
